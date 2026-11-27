@@ -49,9 +49,31 @@ class TokenServiceTest {
     }
 
     private static AccountPrincipal principal(String... authorities) {
+        return principalOf(null, authorities);
+    }
+
+    private static AccountPrincipal principalOf(UUID professorId, String... authorities) {
         List<GrantedAuthority> granted = java.util.Arrays.stream(authorities)
                 .<GrantedAuthority>map(SimpleGrantedAuthority::new).toList();
-        return new AccountPrincipal(ACCOUNT_ID, "fulano@ucsal.br", "$2a$10$hash", true, 3, granted);
+        return new AccountPrincipal(ACCOUNT_ID, professorId, "fulano@ucsal.br", "$2a$10$hash", true, 3, granted);
+    }
+
+    /** The spaces and requests services read the professor of the logged-in account from the token (IDA-03, D49). */
+    @Test
+    void tokenOfAProfessorCarriesTheProfessorId() {
+        UUID professorId = UUID.randomUUID();
+
+        Jwt jwt = decoder.decode(tokenService(Instant.now()).issue(principalOf(professorId, "ROLE_USER")).value());
+
+        assertThat(jwt.getClaimAsString(TokenService.PROFESSOR_ID_CLAIM)).isEqualTo(professorId.toString());
+    }
+
+    /** The initial administrator has no professor (D15): no claim, instead of an empty one. */
+    @Test
+    void tokenOfAnAccountWithoutProfessorHasNoProfessorId() {
+        Jwt jwt = decoder.decode(tokenService(Instant.now()).issue(principal("ROLE_ADMIN")).value());
+
+        assertThat(jwt.hasClaim(TokenService.PROFESSOR_ID_CLAIM)).isFalse();
     }
 
     @Test

@@ -74,6 +74,8 @@ class LoginIntegrationTest {
         String payload = new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]));
         org.assertj.core.api.Assertions.assertThat(payload)
                 .contains("\"sub\":\"" + account.getId() + "\"")
+                // The professor of the account, for the spaces and requests services (IDA-03, D49).
+                .contains("\"professorId\":\"" + account.getProfessorId().orElseThrow() + "\"")
                 .doesNotContain("login.teste");
     }
 

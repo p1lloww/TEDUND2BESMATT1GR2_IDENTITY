@@ -42,7 +42,7 @@ class AccountUserDetailsService implements UserDetailsService {
                 .map(role -> new SimpleGrantedAuthority("ROLE_" + role.name()))
                 .toList();
         String passwordHash = account.hasPassword() ? account.getPasswordHash() : NO_PASSWORD;
-        return new AccountPrincipal(account.getId(), account.getLogin(), passwordHash,
-                account.canAuthenticate(), account.getTokenVersion(), authorities);
+        return new AccountPrincipal(account.getId(), account.getProfessorId().orElse(null), account.getLogin(),
+                passwordHash, account.canAuthenticate(), account.getTokenVersion(), authorities);
     }
 }
