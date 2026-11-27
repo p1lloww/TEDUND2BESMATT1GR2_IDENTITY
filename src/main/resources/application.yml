@@ -42,6 +42,18 @@ spring:
           timeout: 5000
           writetimeout: 5000
 
+  # RabbitMQ of the infrastructure compose (TEDUND2BESMATT1GR2_ORCHESTRATOR, INF-04): the audit events (IDA-05).
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:scea}
+    password: ${RABBITMQ_PASSWORD:}
+    # The outbox marks an event as sent only when RabbitMQ confirms it reached a queue (D48).
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
   jackson:
     time-zone: America/Bahia
     deserialization:
@@ -68,6 +80,9 @@ management:
     # The e-mail goes out after the commit and a failure never breaks the request (D25, D34): Mailpit
     # off the air must not mark the service DOWN for the start scripts (INF-05).
     mail:
+      enabled: false
+    # RabbitMQ off the air does not stop this service either: the outbox keeps the events (IDA-05).
+    rabbit:
       enabled: false
 
 eureka:
