@@ -33,7 +33,9 @@ serviço no Eureka. Ao parar a aplicação, o container do banco para junto; os 
 | http://localhost:8082/swagger-ui.html | Swagger (só em desenvolvimento) |
 | `localhost:5434`, banco `scea_identity` | PostgreSQL do serviço (`DB_USER` / `DB_PASSWORD` do `.env`) |
 
-Todas as outras rotas exigem o token do login (cabeçalho `Authorization: Bearer ...`).
+Rotas abertas: `POST /auth/login`, `POST /auth/password` (link do e-mail) e `POST /auth/password/forgot`.
+Todas as outras exigem o token do login (cabeçalho `Authorization: Bearer ...`). Na primeira subida, o
+serviço cria o administrador inicial com `SCEA_ADMIN_EMAIL` e `SCEA_ADMIN_PASSWORD` do `.env`.
 
 ## Como está montado
 
@@ -42,8 +44,8 @@ Todas as outras rotas exigem o token do login (cabeçalho `Authorization: Bearer
 | Banco | `compose.yaml`, `src/main/resources/db/migration` | migrations da pasta `identity/` do monólito |
 | Código comum | `br.edu.ucsal.as.scea.shared` | cópia do `shared/` do monólito, **com** `mail` |
 | E-mail | `shared/mail/SmtpEmailSender` | do monólito; SMTP pelas variáveis `SMTP_*` |
-| Segurança | `shared/security/SecurityConfig`, `JwtConfig` | resource server: confere assinatura, expiração e emissor do JWT HS256 (D49) |
-| Módulo | `br.edu.ucsal.as.scea.identity` | entra no IDA-02, nos mesmos pacotes do monólito |
+| Segurança | `shared/security/SecurityConfig`, `identity/service/AuthenticationConfig` | os do monólito sem CORS: login e senha abertos; o token é assinado aqui (HS256, emissor `scea`) e conferido com a versão da conta, então o logout revoga na hora |
+| Módulo | `br.edu.ucsal.as.scea.identity` | pacote `identity/` do monólito sem mudança de regra (IDA-02) |
 
 Sem CORS aqui: só o gateway conversa com o navegador.
 
@@ -53,10 +55,10 @@ Sem CORS aqui: só o gateway conversa com o navegador.
 ./mvnw test
 ```
 
-Usam um PostgreSQL e um Mailpit descartáveis (Testcontainers), por isso precisam do Docker. Conferem as tabelas
-criadas pelo Flyway, o health, o resource server (sem token, token de outro segredo e token expirado recebem
-401; token válido passa) e o envio de e-mail lido de volta pela API do Mailpit, além dos testes do `shared/`
-herdados do monólito.
+Usam um PostgreSQL e um Mailpit descartáveis (Testcontainers), por isso precisam do Docker. São os testes do
+módulo e do `shared/` herdados do monólito (login, logout, perfis, convite, "esqueci minha senha"), mais as
+tabelas criadas pelo Flyway, o health, os tokens recusados (outro segredo, expirado, conta desconhecida) e o
+envio de e-mail lido de volta pela API do Mailpit.
 
 ## Versões
 
