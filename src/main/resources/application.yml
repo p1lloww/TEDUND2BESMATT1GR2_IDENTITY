@@ -81,9 +81,18 @@ eureka:
     lease-expiration-duration-in-seconds: 10
 
 scea:
+  # Initial administrator (D15): created on the first startup when there is no administrator yet.
+  admin:
+    email: ${SCEA_ADMIN_EMAIL:}
+    password: ${SCEA_ADMIN_PASSWORD:}
   # Same secret in every service: the identity-service signs, the others check (D09, D49).
+  # The expiration is an ISO-8601 duration (PT1H = 1 hour).
   jwt:
     secret: ${SCEA_JWT_SECRET:}
+    expiration: ${SCEA_JWT_EXPIRATION:PT1H}
   # Sender of the e-mails sent by the system.
   mail:
     from: ${SCEA_MAIL_FROM:SCEA <nao-responda@scea.local>}
+  # Address of the front-end in the links of the invite and password reset e-mails (D25).
+  front:
+    base-url: ${SCEA_FRONT_URL:http://localhost:4200}

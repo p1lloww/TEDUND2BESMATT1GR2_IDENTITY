@@ -70,36 +70,56 @@ class IdentityServiceApplicationTests {
 
     @Test
     void requestWithoutTokenIsRefused() throws Exception {
-        assertThat(send(get("/accounts")).statusCode()).isEqualTo(401);
+        assertThat(send(get("/accounts/" + UUID.randomUUID())).statusCode()).isEqualTo(401);
     }
 
     @Test
     void tokenSignedWithAnotherSecretIsRefused() throws Exception {
         String forged = token("another-secret-with-at-least-32-bytes-long", Instant.now().plusSeconds(300));
 
-        assertThat(send(get("/accounts").header("Authorization", "Bearer " + forged)).statusCode()).isEqualTo(401);
+        assertThat(send(get("/accounts/" + UUID.randomUUID()).header("Authorization", "Bearer " + forged)).statusCode()).isEqualTo(401);
     }
 
     @Test
     void expiredTokenIsRefused() throws Exception {
         String expired = token(SECRET, Instant.now().minusSeconds(60));
 
-        assertThat(send(get("/accounts").header("Authorization", "Bearer " + expired)).statusCode()).isEqualTo(401);
+        assertThat(send(get("/accounts/" + UUID.randomUUID()).header("Authorization", "Bearer " + expired)).statusCode()).isEqualTo(401);
     }
 
-    /** No controller yet (IDA-02): a valid token goes past the security filter and finds no route. */
+    /**
+     * Unlike the other services, the identity-service also checks the token against the account (IDA-02):
+     * a well signed token of an account that does not exist here is refused. A token from the real login
+     * is accepted ({@code LoginIntegrationTest}).
+     */
     @Test
-    void tokenOfTheIdentityServiceIsAccepted() throws Exception {
-        String valid = token(SECRET, Instant.now().plusSeconds(300));
+    void wellSignedTokenOfAnUnknownAccountIsRefused() throws Exception {
+        String unknownAccount = token(SECRET, Instant.now().plusSeconds(300));
 
-        assertThat(send(get("/accounts").header("Authorization", "Bearer " + valid)).statusCode()).isEqualTo(404);
+        assertThat(send(get("/accounts/" + UUID.randomUUID()).header("Authorization", "Bearer " + unknownAccount))
+                .statusCode()).isEqualTo(401);
+    }
+
+    /** The open routes do not read the header: an expired token left in the front does not block the login. */
+    @Test
+    void loginIgnoresAnExpiredTokenInTheHeader() throws Exception {
+        String expired = token(SECRET, Instant.now().minusSeconds(60));
+        HttpRequest.Builder login = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/auth/login"))
+                .header("Content-Type", "application/json")
+                .header("Authorization", "Bearer " + expired)
+                .POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"ninguem@ucsal.br\",\"password\":\"senha-errada-123\"}"));
+
+        // Wrong credentials (401 from the login itself, with its message), not the filter refusing the token.
+        HttpResponse<String> response = send(login);
+        assertThat(response.statusCode()).isEqualTo(401);
+        assertThat(response.body()).contains("E-mail ou senha inválidos.");
     }
 
     /** CORS belongs to the gateway; a second Access-Control-Allow-Origin would make the browser refuse the answer. */
     @Test
     void serviceAddsNoCorsHeader() throws Exception {
         String valid = token(SECRET, Instant.now().plusSeconds(300));
-        HttpResponse<String> response = send(get("/accounts")
+        HttpResponse<String> response = send(get("/accounts/" + UUID.randomUUID())
                 .header("Authorization", "Bearer " + valid)
                 .header("Origin", "http://localhost:4200"));
 
