@@ -1,0 +1,89 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    # Name in the Eureka: the gateway routes to lb://identity-service.
+    name: identity-service
+  config:
+    import: optional:file:.env[.properties]
+  # Used when the compose.yaml is not started by Spring Boot (e.g. the database already running).
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/scea_identity
+    username: ${DB_USER:scea_identity}
+    password: ${DB_PASSWORD:scea-dev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: scea
+  flyway:
+    schemas: scea
+    default-schema: scea
+
+  # SMTP server of the invite and password reset e-mails (D25, RNF029). The defaults point to the Mailpit
+  # of the infrastructure compose (TEDUND2BESMATT1GR2_ORCHESTRATOR, INF-04).
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+          # Milliseconds. An SMTP server that does not answer must not hold the request.
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+
+  jackson:
+    time-zone: America/Bahia
+    deserialization:
+      # Unknown JSON fields are refused (400) instead of silently ignored (GES-06).
+      fail-on-unknown-properties: true
+
+  web:
+    # Validation messages always in Portuguese, whatever the browser language (GES-06, RNF003).
+    locale: pt_BR
+    locale-resolver: fixed
+    error:
+      include-stacktrace: never
+      include-message: never
+
+# OpenAPI/Swagger (GES-06, RNF028): on in development, turned off by the prod profile.
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+
+management:
+  health:
+    # The e-mail goes out after the commit and a failure never breaks the request (D25, D34): Mailpit
+    # off the air must not mark the service DOWN for the start scripts (INF-05).
+    mail:
+      enabled: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+  instance:
+    hostname: localhost
+    # Heartbeat every 5 s; removed from the registry ~20 s after stopping without notice (INF-01).
+    lease-renewal-interval-in-seconds: 5
+    lease-expiration-duration-in-seconds: 10
+
+scea:
+  # Same secret in every service: the identity-service signs, the others check (D09, D49).
+  jwt:
+    secret: ${SCEA_JWT_SECRET:}
+  # Sender of the e-mails sent by the system.
+  mail:
+    from: ${SCEA_MAIL_FROM:SCEA <nao-responda@scea.local>}
