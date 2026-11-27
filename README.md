@@ -36,6 +36,10 @@ serviço no Eureka. Ao parar a aplicação, o container do banco para junto; os 
 Rotas abertas: `POST /auth/login`, `POST /auth/password` (link do e-mail) e `POST /auth/password/forgot`.
 Rota interna (o gateway não expõe): `GET /internal/tokens/current`, que o gateway chama com o token do usuário
 para saber se ele ainda vale (200) ou foi revogado por logout, perfil retirado ou conta inativa (401).
+Rotas internas da `AccountsApi` (IDA-04), para as sagas e o academic: `POST /internal/accounts/professors`
+(cria a conta e convida), `PUT .../professors/{id}/login`, `PATCH .../professors/{id}/deactivate`,
+`GET /internal/accounts/{id}/professor`, `GET .../{id}/login-email` e `POST /internal/accounts/by-professors`.
+Todas exigem um token válido, de qualquer perfil, repassado por quem chama (D54).
 Todas as outras exigem o token do login (cabeçalho `Authorization: Bearer ...`). Na primeira subida, o
 serviço cria o administrador inicial com `SCEA_ADMIN_EMAIL` e `SCEA_ADMIN_PASSWORD` do `.env`.
 
