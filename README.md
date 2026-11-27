@@ -40,6 +40,11 @@ Rotas internas da `AccountsApi` (IDA-04), para as sagas e o academic: `POST /int
 (cria a conta e convida), `PUT .../professors/{id}/login`, `PATCH .../professors/{id}/deactivate`,
 `GET /internal/accounts/{id}/professor`, `GET .../{id}/login-email` e `POST /internal/accounts/by-professors`.
 Todas exigem um token válido, de qualquer perfil, repassado por quem chama (D54).
+
+**Auditoria (IDA-05):** login (inclusive o falho), logout, links e definição de senha e mudança de perfil gravam o
+evento na tabela `audit_outbox`, e uma tarefa a cada 2 s publica na exchange `scea.audit` do RabbitMQ (compose do
+ORCHESTRATOR) com a chave `identity.UserAccount`. Nenhuma senha, hash ou token vai no evento (RNF009). O código
+fica em `shared/audit/outbox`, o mesmo do academic (EST-06).
 Todas as outras exigem o token do login (cabeçalho `Authorization: Bearer ...`). Na primeira subida, o
 serviço cria o administrador inicial com `SCEA_ADMIN_EMAIL` e `SCEA_ADMIN_PASSWORD` do `.env`.
 

@@ -52,7 +52,7 @@ class IdentityServiceApplicationTests {
                 where table_schema = 'scea' and table_name <> 'flyway_schema_history' order by table_name""", String.class);
 
         assertThat(tables).containsExactly(
-                "identity_password_token", "identity_user_account", "identity_user_account_role");
+                "audit_outbox", "identity_password_token", "identity_user_account", "identity_user_account_role");
         // Last migration: the version that revokes the tokens on logout (IDA-03, INF-03).
         assertThat(jdbc.queryForObject("""
                 select count(*) from information_schema.columns
