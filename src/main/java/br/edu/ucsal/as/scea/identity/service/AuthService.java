@@ -5,6 +5,7 @@ import br.edu.ucsal.as.scea.identity.persistence.UserAccountRepository;
 import br.edu.ucsal.as.scea.identity.service.TokenService.IssuedToken;
 import br.edu.ucsal.as.scea.identity.service.dto.LoginRequest;
 import br.edu.ucsal.as.scea.identity.service.dto.LoginResponse;
+import br.edu.ucsal.as.scea.identity.service.dto.TokenStatusResponse;
 import br.edu.ucsal.as.scea.shared.audit.AuditEvent;
 import br.edu.ucsal.as.scea.shared.audit.OperationType;
 import br.edu.ucsal.as.scea.shared.exception.UnauthenticatedException;
@@ -94,6 +95,18 @@ public class AuthService {
                 .orElseThrow(() -> new UnauthenticatedException(SESSION_ENDED));
         account.revokeTokens();
         publish(accountId, Map.of("result", "LOGOUT"));
+    }
+
+    /**
+     * The session of a token that already passed the {@link TokenVersionValidator}: signature, expiration,
+     * active account and current version (IDA-03). Read by the gateway on every request (INF-03, D49).
+     */
+    @Transactional(readOnly = true)
+    public TokenStatusResponse currentSession(UUID accountId) {
+        UserAccount account = accounts.findById(accountId)
+                .orElseThrow(() -> new UnauthenticatedException(SESSION_ENDED));
+        return new TokenStatusResponse(account.getId(), account.isActive(), account.getTokenVersion(),
+                account.getProfessorId().orElse(null));
     }
 
     /**

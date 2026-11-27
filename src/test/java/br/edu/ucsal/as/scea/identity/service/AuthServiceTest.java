@@ -249,7 +249,7 @@ class AuthServiceTest {
     }
 
     private static AccountPrincipal principal(String... authorities) {
-        return new AccountPrincipal(ACCOUNT_ID, EMAIL, "$2a$10$hash", true, 0,
+        return new AccountPrincipal(ACCOUNT_ID, null, EMAIL, "$2a$10$hash", true, 0,
                 java.util.Arrays.stream(authorities).map(SimpleGrantedAuthority::new).toList());
     }
 

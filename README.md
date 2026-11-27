@@ -34,6 +34,8 @@ serviço no Eureka. Ao parar a aplicação, o container do banco para junto; os 
 | `localhost:5434`, banco `scea_identity` | PostgreSQL do serviço (`DB_USER` / `DB_PASSWORD` do `.env`) |
 
 Rotas abertas: `POST /auth/login`, `POST /auth/password` (link do e-mail) e `POST /auth/password/forgot`.
+Rota interna (o gateway não expõe): `GET /internal/tokens/current`, que o gateway chama com o token do usuário
+para saber se ele ainda vale (200) ou foi revogado por logout, perfil retirado ou conta inativa (401).
 Todas as outras exigem o token do login (cabeçalho `Authorization: Bearer ...`). Na primeira subida, o
 serviço cria o administrador inicial com `SCEA_ADMIN_EMAIL` e `SCEA_ADMIN_PASSWORD` do `.env`.
 
